@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>2048</title>
+    <link rel="icon" href="../../asset/Logo/Yu_Tools.png" type="image/png">
+    <script>
+        const savedTheme = localStorage.getItem('toolbox-theme') || 'light';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+        const savedLang = localStorage.getItem('toolbox-lang') || 'zh';
+        document.documentElement.setAttribute('lang', savedLang === 'zh' ? 'zh-CN' : 'en');
+    </script>
+    <link rel="stylesheet" href="../../asset/CSS/common.css">
+    <link rel="stylesheet" href="../../asset/CSS/Game/Game2048.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-inner">
+            <a class="navbar-brand" href="../../index.html">
+                <div class="brand-icon">
+                    <img src="../../asset/Logo/Yu_Tools.png" width="36" height="36" loading="lazy" alt="Yu_ToolBox">
+                </div>
+                Yu_ToolBox
+            </a>
+            <div class="navbar-right">
+                <div class="lang-toggle" id="langToggle" title="切换语言 / Switch Language" data-i18n-title="common.lang.title">
+                    <span class="lang-label">EN</span>
+                </div>
+                <div class="theme-toggle" id="themeToggle" title="切换主题" data-i18n-title="common.theme.title">
+                    <span class="theme-icon" id="themeIcon">☀️</span>
+                    <div class="toggle-track"><div class="toggle-thumb"></div></div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="page-title t8-glow">
+            <svg class="page-title-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3.5" y="3.5" width="17" height="17" rx="3" fill="#bbada0"/>
+                <rect x="5.5" y="5.5" width="13" height="13" rx="2" fill="#cdc1b4"/>
+                <rect x="6.5" y="6.5" width="5" height="5" rx="1.2" fill="#eee4da"/>
+                <rect x="12.5" y="6.5" width="5" height="5" rx="1.2" fill="#ede0c8"/>
+                <rect x="6.5" y="12.5" width="5" height="5" rx="1.2" fill="#f2b179"/>
+                <rect x="12.5" y="12.5" width="5" height="5" rx="1.2" fill="#ec8f5e"/>
+            </svg>
+            <span data-i18n="t8.page.title">2048 · 数字合并</span>
+        </div>
+        <div class="subhead t8-sub" data-i18n="t8.subhead">🔹 滑动合并相同数字，让它们不断翻倍，冲击 2048 并解锁更高篇章</div>
+
+        <!-- ===== 主卡片 ===== -->
+        <div class="t8-panel panel panel-accent">
+            <!-- 头部：分数板 + 按钮 -->
+            <div class="t8-header">
+                <div class="t8-scores">
+                    <div class="t8-score-box">
+                        <span class="t8-score-label" data-i18n="t8.hud.score">分数</span>
+                        <span class="t8-score-value" id="t8Score">0</span>
+                    </div>
+                    <div class="t8-score-box">
+                        <span class="t8-score-label" data-i18n="t8.hud.best">最高分</span>
+                        <span class="t8-score-value" id="t8Best">0</span>
+                    </div>
+                </div>
+                <div class="t8-actions">
+                    <button class="btn btn-outline btn-sm" id="t8NewGame" data-i18n="t8.btn.new">新游戏</button>
+                </div>
+            </div>
+
+            <!-- 棋盘 -->
+            <div class="t8-board" id="t8Board">
+                <div class="t8-cell"></div><div class="t8-cell"></div><div class="t8-cell"></div><div class="t8-cell"></div>
+                <div class="t8-cell"></div><div class="t8-cell"></div><div class="t8-cell"></div><div class="t8-cell"></div>
+                <div class="t8-cell"></div><div class="t8-cell"></div><div class="t8-cell"></div><div class="t8-cell"></div>
+                <div class="t8-cell"></div><div class="t8-cell"></div><div class="t8-cell"></div><div class="t8-cell"></div>
+
+                <!-- 游戏结束 / 胜利 浮层（默认隐藏） -->
+                <div class="t8-overlay" id="t8Overlay" hidden>
+                    <div class="t8-overlay-card">
+                        <div class="t8-overlay-title" id="t8OverlayTitle">--</div>
+                        <div class="t8-overlay-sub" id="t8OverlaySub"></div>
+                        <div class="t8-overlay-actions">
+                            <button class="btn btn-outline btn-sm" id="t8Keep">↺ <span data-i18n="t8.btn.keep">继续</span></button>
+                            <button class="btn btn-sm" id="t8Again"><span data-i18n="t8.btn.new">再来一局</span></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 玩法提示 -->
+            <div class="hint-text t8-keyhint" data-i18n="t8.hint.keys">💡 方向键 ↑ ↓ ← → 移动方块 · 手机 / 触屏直接滑动 · 到达 2048 后可选择继续</div>
+            <div class="footer-note">
+                <span data-i18n="t8.footer">🔧 2048 · 本地保存最高分 · 纯离线运行</span><br>
+                © <script>document.write(new Date().getFullYear())</script> Yu_ToolBox
+            </div>
+        </div>
+    </div>
+
+    <script>
+        window.I18N_STRINGS = {
+            't8.page.title':    { zh: '2048 · 数字合并', en: '2048' },
+            't8.subhead':       { zh: '🔹 滑动合并相同数字，让它们不断翻倍，冲击 2048 并解锁更高篇章', en: '🔹 Slide to merge equal tiles, double them, and chase 2048 and beyond.' },
+            't8.hud.score':     { zh: '分数', en: 'SCORE' },
+            't8.hud.best':      { zh: '最高分', en: 'BEST' },
+            't8.btn.new':       { zh: '新游戏', en: 'New Game' },
+            't8.btn.keep':      { zh: '继续', en: 'Keep going' },
+            't8.win.title':     { zh: '你赢了！', en: 'You win!' },
+            't8.win.sub':       { zh: '达到 2048！可以继续挑战更大的数字', en: 'Reached 2048! Keep going for bigger numbers.' },
+            't8.lose.title':    { zh: '游戏结束', en: 'Game over' },
+            't8.lose.sub':      { zh: '没有可移动的格子了，再来一局吧', en: 'No more moves available. Try again!' },
+            't8.hint.keys':     { zh: '💡 方向键 ↑ ↓ ← → 移动方块 · 手机 / 触屏直接滑动 · 到达 2048 后可选择继续', en: '💡 Use arrow keys to move tiles · on touch, swipe · keep going after 2048.' },
+            't8.footer':        { zh: '🔧 2048 · 本地保存最高分 · 纯离线运行', en: '🔧 2048 · best score saved locally · fully offline' }
+        };
+    </script>
+
+    <script src="../../asset/JavaScript/theme.js"></script>
+    <script src="../../asset/JavaScript/i18n.js"></script>
+    <script src="../../asset/JavaScript/Game/Game2048.js"></script>
+</body>
+</html>

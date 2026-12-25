@@ -14,7 +14,7 @@
     </script>
     <!-- 2. 样式：common.css → 页面.css -->
     <link rel="stylesheet" href="../asset/CSS/common.css">
-    <link rel="stylesheet" href="../asset/CSS/MaterialManager.css">
+    <link rel="stylesheet" href="../asset/CSS/MaterialManager.css?v=20261225b">
 </head>
 <body>
     <!-- ===== 导航栏（语言→主题，顺序固定） ===== -->
@@ -45,7 +45,7 @@
         <div class="mm-toolbar">
             <div class="mm-search">
                 <input type="text" id="searchInput" data-i18n-placeholder="mat.search.ph" placeholder="🔍 搜索名称/型号/位置..." />
-                <button class="mm-clear" id="clearSearchBtn" title="清除">✕</button>
+                <button class="mm-clear" id="clearSearchBtn" title="清除" data-i18n-title="mat.btn.clearSearch">✕</button>
             </div>
             <div class="mm-filters">
                 <select id="categoryFilter">
@@ -60,25 +60,8 @@
             <button class="btn btn-outline" id="addItemBtn" data-i18n="mat.btn.addItem">➕ 添加物料</button>
             <button class="btn btn-outline" id="addBoxBtn" data-i18n="mat.btn.addBox">➕ 新建物料盒</button>
             <button class="btn btn-outline " id="batchBtn" data-i18n="mat.btn.batch">☑️ 批量编辑</button>
+            <button class="btn btn-outline " id="looseViewBtn" data-i18n="mat.btn.looseList">🧺 散料列表</button>
             <button class="btn btn-outline " id="toggleViewBtn" data-i18n="mat.btn.viewTable">📋 切换表格</button>
-            <div class="mm-statgroup" id="statGroup">
-                <button class="mm-statpill clickable low" id="statLowPill" type="button" title="点击筛选低库存">
-                    <span class="mm-statpill-num" id="statLow">0</span>
-                    <span class="mm-statpill-label" data-i18n="mat.stat.low">低库存</span>
-                </button>
-                <span class="mm-statpill">
-                    <span class="mm-statpill-num" id="statBoxes">0</span>
-                    <span class="mm-statpill-label" data-i18n="mat.stat.boxes">物料盒</span>
-                </span>
-                <span class="mm-statpill">
-                    <span class="mm-statpill-num" id="statKinds">0</span>
-                    <span class="mm-statpill-label" data-i18n="mat.stat.kinds">物料种类</span>
-                </span>
-                <span class="mm-statpill">
-                    <span class="mm-statpill-num" id="statCat">0</span>
-                    <span class="mm-statpill-label" data-i18n="mat.stat.cat">分类数</span>
-                </span>
-            </div>
             <div class="mm-toolrow-export">
                 <button class="btn btn-outline" id="exportCsvBtn" data-i18n="mat.btn.exportCsv">📤 导出 CSV</button>
                 <button class="btn btn-outline" id="backupJsonBtn" data-i18n="mat.btn.backup">💾 备份 JSON</button>
@@ -89,6 +72,28 @@
                 <div class="file-input-wrapper">
                     <button class="btn btn-outline" data-i18n="mat.btn.restore">🔄 恢复 JSON</button>
                     <input type="file" id="jsonFileInput" accept=".json" />
+                </div>
+                <div class="mm-statgroup" id="statGroup">
+                    <button class="mm-statpill clickable low" id="statLowPill" type="button" title="点击筛选低库存" data-i18n-title="mat.tip.filterLow">
+                        <span class="mm-statpill-num" id="statLow">0</span>
+                        <span class="mm-statpill-label" data-i18n="mat.stat.low">低库存</span>
+                    </button>
+                    <button class="mm-statpill clickable" id="statLoosePill" type="button" title="点击查看散料列表" data-i18n-title="mat.tip.showLoose">
+                        <span class="mm-statpill-num" id="statLoose">0</span>
+                        <span class="mm-statpill-label" data-i18n="mat.stat.loose">散料</span>
+                    </button>
+                    <span class="mm-statpill">
+                        <span class="mm-statpill-num" id="statBoxes">0</span>
+                        <span class="mm-statpill-label" data-i18n="mat.stat.boxes">物料盒</span>
+                    </span>
+                    <span class="mm-statpill">
+                        <span class="mm-statpill-num" id="statKinds">0</span>
+                        <span class="mm-statpill-label" data-i18n="mat.stat.kinds">物料种类</span>
+                    </span>
+                    <span class="mm-statpill">
+                        <span class="mm-statpill-num" id="statCat">0</span>
+                        <span class="mm-statpill-label" data-i18n="mat.stat.cat">分类数</span>
+                    </span>
                 </div>
                 <div class="mm-toolrow-extra">
                     <button class="btn btn-outline" id="printListBtn" data-i18n="mat.btn.print">🖨️ 打印清单</button>
@@ -106,7 +111,7 @@
 
         <!-- ===== 批量操作栏 ===== -->
         <div class="mm-batchbar" id="batchBar">
-            <span class="mm-batch-info" id="batchInfo">已选 0 项</span>
+            <span class="mm-batch-info" id="batchInfo"></span>
             <span class="mm-batch-label" data-i18n="mat.batch.label">批量操作：</span>
             <select id="batchCategorySelect">
                 <option value="" data-i18n="mat.batch.selectCat">设置分类...</option>
@@ -120,13 +125,16 @@
         <!-- ===== 盒子视图容器 ===== -->
         <div id="boxCardContainer"></div>
 
+        <!-- ===== 散料列表容器（未放入盒子的零散物料） ===== -->
+        <div id="looseContainer" class="hidden"></div>
+
         <!-- ===== 表格视图容器 ===== -->
         <div id="tableView" class="hidden">
-            <div class="mm-tablewrap">
+            <div class="mm-tablewrap" id="mmTableWrap">
                 <table>
                     <thead>
                         <tr>
-                            <th style="width:30px;"><input type="checkbox" id="selectAllTable" /></th>
+                            <th class="mm-batch-col" style="width:30px;"><input type="checkbox" id="selectAllTable" /></th>
                             <th data-i18n="mat.th.id">编号</th>
                             <th data-i18n="mat.th.name">名称</th>
                             <th data-i18n="mat.th.model">型号</th>
@@ -165,8 +173,10 @@
                 <label data-i18n="mat.label.category">分类</label>
                 <input id="fCategory" data-i18n-placeholder="mat.label.category" placeholder="如 电阻、电容、IC" list="categoryList" />
                 <datalist id="categoryList"></datalist>
-                <label data-i18n="mat.label.location">位置 (盒号-格号)</label>
-                <input id="fLocation" data-i18n-placeholder="mat.label.location" placeholder="如 A1-3" />
+                <label data-i18n="mat.label.location">位置 (盒名-格号，留空为散料)</label>
+                <input id="fLocation" data-i18n-placeholder="mat.label.location.ph" placeholder="如 A1 主料盒-3，留空为散料" list="boxLocationList" />
+                <datalist id="boxLocationList"></datalist>
+                <div class="mm-field-hint" data-i18n="mat.label.location.hint">格式为「盒子名称-格号」，留空则归入「散料列表」</div>
                 <label data-i18n="mat.label.note">备注</label>
                 <textarea id="fNote" rows="2"></textarea>
                 <div class="mm-btngroup">
@@ -211,6 +221,6 @@
     <!-- 4. 脚本：theme.js → i18n.js → 页面.js -->
     <script src="../asset/JavaScript/theme.js"></script>
     <script src="../asset/JavaScript/i18n.js"></script>
-    <script src="../asset/JavaScript/MaterialManager.js"></script>
+    <script src="../asset/JavaScript/MaterialManager.js?v=20261225a"></script>
 </body>
 </html>

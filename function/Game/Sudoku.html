@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>数独</title>
+    <link rel="icon" href="../../asset/Logo/Yu_Tools.png" type="image/png">
+    <script>
+        const savedTheme = localStorage.getItem('toolbox-theme') || 'light';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+        const savedLang = localStorage.getItem('toolbox-lang') || 'zh';
+        document.documentElement.setAttribute('lang', savedLang === 'zh' ? 'zh-CN' : 'en');
+    </script>
+    <link rel="stylesheet" href="../../asset/CSS/common.css">
+    <link rel="stylesheet" href="../../asset/CSS/Game/Sudoku.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-inner">
+            <a class="navbar-brand" href="../../index.html">
+                <div class="brand-icon">
+                    <img src="../../asset/Logo/Yu_Tools.png" width="36" height="36" loading="lazy" alt="Yu_ToolBox">
+                </div>
+                Yu_ToolBox
+            </a>
+            <div class="navbar-right">
+                <div class="lang-toggle" id="langToggle" title="切换语言 / Switch Language" data-i18n-title="common.lang.title">
+                    <span class="lang-label">EN</span>
+                </div>
+                <div class="theme-toggle" id="themeToggle" title="切换主题" data-i18n-title="common.theme.title">
+                    <span class="theme-icon" id="themeIcon">☀️</span>
+                    <div class="toggle-track"><div class="toggle-thumb"></div></div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="page-title sk-glow">
+            <svg class="page-title-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="2.5" fill="#3B82F6"/>
+                <path d="M6.75 6.75h3v3h-3zM9.75 6.75h3v3h-3zM12.75 6.75h3v3h-3zM6.75 9.75h3v3h-3zM9.75 9.75h3v3h-3zM12.75 9.75h3v3h-3zM6.75 12.75h3v3h-3zM9.75 12.75h3v3h-3zM12.75 12.75h3v3h-3z" fill="none"/>
+            </svg>
+            <span data-i18n="sk.page.title">数独 · 九宫格</span>
+        </div>
+        <div class="subhead sk-sub" data-i18n="sk.subhead">🔹 在九宫格里填入数字，让每行、每列、每个 3×3 宫都恰好包含 1~9</div>
+
+        <div class="sk-panel panel panel-accent">
+            <!-- 顶部工具条 -->
+            <div class="sk-toolbar">
+                <div class="sk-diff" id="skDiff">
+                    <button class="btn btn-outline btn-sm active" data-diff="easy" data-i18n="sk.diff.easy">简单</button>
+                    <button class="btn btn-outline btn-sm" data-diff="medium" data-i18n="sk.diff.medium">中等</button>
+                    <button class="btn btn-outline btn-sm" data-diff="hard" data-i18n="sk.diff.hard">困难</button>
+                </div>
+                <div class="sk-stats">
+                    <div class="sk-stat-box"><span class="sk-stat-label" data-i18n="sk.hud.time">用时</span><span class="sk-stat-value" id="skTime">00:00</span></div>
+                    <div class="sk-stat-box"><span class="sk-stat-label" data-i18n="sk.hud.best">最佳</span><span class="sk-stat-value" id="skBest">--</span></div>
+                    <div class="sk-stat-box"><span class="sk-stat-label" data-i18n="sk.hud.error">错误</span><span class="sk-stat-value" id="skErrors">0</span></div>
+                </div>
+            </div>
+
+            <!-- 九宫格棋盘 -->
+            <div class="sk-board" id="skBoard"></div>
+
+            <!-- 底部操作 + 数字键盘 -->
+            <div class="sk-tools">
+                <button class="btn btn-outline btn-sm" id="skErase" title="擦除" data-i18n-title="sk.btn.erase.title">⊗ <span data-i18n="sk.btn.erase">擦除</span></button>
+                <button class="btn btn-outline btn-sm" id="skNote" title="笔记" data-i18n-title="sk.btn.note.title">✏ <span data-i18n="sk.btn.note">笔记</span></button>
+                <button class="btn btn-outline btn-sm" id="skHint" title="提示" data-i18n-title="sk.btn.hint.title">💡 <span data-i18n="sk.btn.hint">提示</span></button>
+                <button class="btn btn-outline btn-sm" id="skNew" title="新局" data-i18n-title="sk.btn.new.title">🎲 <span data-i18n="sk.btn.new">新局</span></button>
+            </div>
+            <div class="sk-numpad" id="skNumpad"></div>
+
+            <!-- 胜利浮层 -->
+            <div class="sk-overlay" id="skOverlay">
+                <div class="sk-overlay-card">
+                    <div class="sk-overlay-title" data-i18n="sk.win.title">完成！</div>
+                    <div class="sk-overlay-sub" id="skOverlaySub"></div>
+                    <button class="btn btn-sm" id="skAgain" data-i18n="sk.btn.again">再来一局</button>
+                </div>
+            </div>
+
+            <div class="hint-text sk-keyhint" data-i18n="sk.hint.keys">💡 数字键 1~9 填入 · 方向键移动光标 · 手机直接点格子再点数字</div>
+            <div class="footer-note">
+                <span data-i18n="sk.footer">🔧 数独 · 自动生成唯一解 · 本地保存最佳 · 纯离线运行</span><br>
+                © <script>document.write(new Date().getFullYear())</script> Yu_ToolBox
+            </div>
+        </div>
+    </div>
+
+    <script>
+        window.I18N_STRINGS = {
+            'sk.page.title':    { zh: '数独 · 九宫格', en: 'Sudoku' },
+            'sk.subhead':       { zh: '🔹 在九宫格里填入数字，让每行、每列、每个 3×3 宫都恰好包含 1~9', en: '🔹 Fill the 9×9 grid so each row, column and 3×3 box contains 1–9 exactly once.' },
+            'sk.diff.easy':     { zh: '简单', en: 'Easy' },
+            'sk.diff.medium':   { zh: '中等', en: 'Medium' },
+            'sk.diff.hard':     { zh: '困难', en: 'Hard' },
+            'sk.hud.time':      { zh: '用时', en: 'Time' },
+            'sk.hud.best':      { zh: '最佳', en: 'Best' },
+            'sk.hud.error':     { zh: '错误', en: 'Errors' },
+            'sk.btn.erase':     { zh: '擦除', en: 'Erase' },
+            'sk.btn.erase.title': { zh: '擦除当前格子', en: 'Erase cell' },
+            'sk.btn.note':      { zh: '笔记', en: 'Notes' },
+            'sk.btn.note.title': { zh: '笔记模式（小数字备选）', en: 'Note / pencil marks' },
+            'sk.btn.hint':      { zh: '提示', en: 'Hint' },
+            'sk.btn.hint.title': { zh: '填对当前格子（计数有限）', en: 'Fill current cell correctly' },
+            'sk.btn.new':       { zh: '新局', en: 'New' },
+            'sk.btn.new.title': { zh: '开始新局面', en: 'Start a new puzzle' },
+            'sk.btn.again':     { zh: '再来一局', en: 'Play again' },
+            'sk.win.title':     { zh: '完成！', en: 'Solved!' },
+            'sk.hint.keys':     { zh: '💡 数字键 1~9 填入 · 方向键移动光标 · 手机直接点格子再点数字', en: '💡 Keys 1–9 to fill · arrow keys to move · on touch, tap a cell then tap a number.' },
+            'sk.footer':        { zh: '🔧 数独 · 自动生成唯一解 · 本地保存最佳 · 纯离线运行', en: '🔧 Sudoku · auto-generated unique solutions · best time saved locally · fully offline' }
+        };
+    </script>
+
+    <script src="../../asset/JavaScript/theme.js"></script>
+    <script src="../../asset/JavaScript/i18n.js"></script>
+    <script src="../../asset/JavaScript/Game/Sudoku.js"></script>
+</body>
+</html>
