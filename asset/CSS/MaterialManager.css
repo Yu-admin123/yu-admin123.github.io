@@ -84,19 +84,7 @@
 .mm-filters select:focus {
     border-color: var(--border-focus);
 }
-/* 文件上传：标签按钮覆盖在透明 file input 上，点击即触发选择 */
-.file-input-wrapper {
-    position: relative;
-    display: inline-flex;
-    overflow: hidden;
-}
-.file-input-wrapper input[type="file"] {
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    cursor: pointer;
-    font-size: 0;
-}
+/* 文件上传包装器复用 common.css 的 .file-input-wrapper */
 
 /* 第二行：导入/导出按钮组（强制换行 + 细分隔线） */
 .mm-toolrow-export {
@@ -110,7 +98,6 @@
     border-top: 1px dashed var(--mm-border);
 }
 .mm-toolrow-extra {
-    margin-left: auto;
     display: flex;
     gap: 10px;
     flex-wrap: wrap;
@@ -131,6 +118,7 @@
     gap: 8px;
     align-items: center;
     margin-left: auto;
+    margin-right: auto;
     flex-wrap: wrap;
 }
 .mm-statpill {
@@ -160,6 +148,9 @@
 }
 .mm-statpill.low .mm-statpill-num {
     color: var(--status-error-text);
+}
+.mm-statpill.clickable.loose .mm-statpill-num {
+    color: var(--accent-blue);
 }
 
 /* ===== 低库存预警清单 ===== */
@@ -351,8 +342,9 @@
     position: absolute;
     top: -8px;
     right: -8px;
-    background: var(--status-error-text);
-    color: #fff;
+    background: var(--status-error-bg);
+    color: var(--status-error-text);
+    border: 1px solid var(--status-error-text);
     font-size: 0.62rem;
     font-weight: 700;
     padding: 2px 10px;
@@ -425,7 +417,79 @@
     color: var(--accent-blue);
 }
 
+/* ===== 散料列表（未放入盒子的零散物料） ===== */
+.mm-loose-panel {
+    background: var(--bg-panel);
+    border-radius: 20px;
+    border: 1px solid var(--mm-border);
+    overflow: hidden;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+    margin-bottom: 20px;
+}
+[data-theme="dark"] .mm-loose-panel {
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+}
+.mm-loose-header {
+    padding: 16px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--mm-border);
+}
+.mm-loose-list {
+    display: flex;
+    flex-direction: column;
+}
+.mm-loose-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 24px;
+    border-bottom: 1px solid var(--mm-border);
+    transition: background 0.15s;
+}
+.mm-loose-row:last-child { border-bottom: none; }
+.mm-loose-row:hover { background: var(--bg-panel-accent); }
+.mm-loose-row.low-stock { background: var(--mm-low-bg); }
+.mm-loose-check,
+.mm-loose-row.batch-select .mm-loose-check { display: none; }
+.mm-loose-row.batch-select .mm-loose-check { display: inline-flex; }
+.mm-loose-main { flex: 1; min-width: 0; }
+.mm-loose-title {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.mm-loose-title .mm-model {
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--text-primary);
+}
+.mm-loose-title .mm-name {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+}
+.mm-loose-meta {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-top: 4px;
+    font-size: 0.72rem;
+    color: var(--text-light);
+}
+.mm-loose-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
 /* ===== 表格视图 ===== */
+.mm-batch-col { display: none; }
+.mm-tablewrap.batch-on .mm-batch-col { display: table-cell; }
 .mm-tablewrap {
     background: var(--bg-panel);
     border-radius: 16px;
@@ -469,8 +533,9 @@
     color: var(--text-secondary);
 }
 .mm-lowbadge {
-    background: var(--status-error-text);
-    color: #fff;
+    background: var(--status-error-bg);
+    color: var(--status-error-text);
+    border: 1px solid var(--status-error-text);
     padding: 1px 10px;
     border-radius: 30px;
     font-size: 0.68rem;
@@ -546,6 +611,11 @@
     color: var(--text-primary);
     outline: none;
     transition: border-color 0.15s, background 0.25s, color 0.25s;
+}
+.mm-field-hint {
+    font-size: 0.72rem;
+    color: var(--text-light);
+    margin-top: 4px;
 }
 .mm-modal input:focus,
 .mm-modal textarea:focus,
@@ -623,5 +693,6 @@
     }
     .mm-row2 { flex-direction: column; }
     .mm-navbtn { width: 38px; height: 38px; font-size: 1.1rem; }
-    .mm-statgroup { margin-left: 0; width: 100%; justify-content: flex-start; }
+    .mm-statgroup { margin-left: 0; margin-right: 0; width: 100%; justify-content: flex-start; }
+    .mm-loose-header, .mm-loose-row { padding-left: 14px; padding-right: 14px; }
 }

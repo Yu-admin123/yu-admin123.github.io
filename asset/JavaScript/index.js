@@ -20,9 +20,10 @@ window.I18N_STRINGS = {
     'index.cat.favAllOn':   { zh: '收藏整个当前分类', en: 'Favorite the whole current category' },
     'index.cat.favAllOff':  { zh: '取消收藏整个当前分类', en: 'Unfavorite the whole current category' },
     'index.cat.favAllPartial': { zh: '收藏了整个当前分类（部分已收藏，点击收藏全部）', en: 'Whole category favorited (partial — click to favorite all)' },
-    'index.ad.badge':       { zh: '广告', en: 'Ad' },
-    'index.ad.close':       { zh: '关闭广告', en: 'Close ad' },
-    'index.ad.bannerText':  { zh: '这里的广告位正在招商，欢迎赞助这个免费工具箱 ✨', en: 'Ad spot open for sponsorship — support this free toolbox ✨' },
+    'index.ad.badge':       { zh: '推荐', en: 'Featured' },
+    'index.ad.close':       { zh: '关闭推荐', en: 'Close recommendation' },
+    'index.ad.bannerText':  { zh: '嵌入式多协议通信与信号分析综合调试套件', en: 'Embedded Multi-Protocol Communication & Signal Analysis Debug Suite' },
+    'index.ad.bannerDesc':  { zh: '在一个轻量桌面客户端内完成六大通信协议收发、实时波形与 FFT 频谱、分布拟合、PID 仿真、数字滤波器设计、卡尔曼滤波调参与多芯片串口 ISP 烧录。', en: 'A lightweight desktop client for six communication protocols, real-time waveform & FFT spectrum, distribution fitting, PID simulation, digital filter design, Kalman filter tuning, and multi-chip serial ISP programming.' },
     'index.fav.empty':      { zh: '还没有收藏任何工具，点卡片右上角的 ⭐ 把它加进来吧', en: 'No favorites yet — click the ⭐ on a card to add it' },
     'index.fav.add':        { zh: '收藏', en: 'Add to favorites' },
     'index.fav.remove':     { zh: '取消收藏', en: 'Remove from favorites' },
@@ -188,7 +189,7 @@ const SVG_ICON_IDS = new Set([
     'RadixConverter', 'ADCConverter', 'SignalPlotter', 'PIDController', 'UnixTimestamp',
     'TimingLab', 'NtcCounter', 'ResDivider', 'PcbTrace', 'ViaCalc',
     'TextDiffMerge', 'MermaidDraw', 'MarkdownEditor', 'QRCodeTool', 'MaterialManager',
-    'FourColorGame', 'HuoZhongJiYuan'
+    'FourColorGame', 'HuoZhongJiYuan', 'Game2048', 'Sudoku'
 ]);
 const toolsData = [{
     id: 'yu-tool-gitee',
@@ -691,6 +692,30 @@ const toolsData = [{
     url: './function/Game/HuoZhongJiYuan.html',
     tagAccent: [true, false, false],
     category: '游戏/放置/文明/分支', categoryEn: 'Game/Idle/Civilization/Branch',
+    categoryType: ['game'],
+    isNew: true
+},
+{
+    id: 'Game2048',
+    title: '2048 数字合并', titleEn: '2048',
+    desc: '经典数字合并小游戏：滑动方块，相同数字相撞合并翻倍，冲击 2048。', descEn: 'Classic number-merging puzzle: slide tiles, merge equal numbers to double, and chase 2048.',
+    icon: '',
+    iconClass: 'icon-blue',
+    url: './function/Game/Game2048.html',
+    tagAccent: [true, false, false],
+    category: '游戏/数字/合并/解谜', categoryEn: 'Game/Number/Merge/Puzzle',
+    categoryType: ['game'],
+    isNew: true
+},
+{
+    id: 'Sudoku',
+    title: '数独', titleEn: 'Sudoku',
+    desc: '经典数独：自动生成唯一解，支持笔记/提示/计时，每行每列每宫填 1~9。', descEn: 'Classic Sudoku: auto-generated unique puzzles, with notes, hints, timer — fill each row, column and box with 1–9.',
+    icon: '',
+    iconClass: 'icon-blue',
+    url: './function/Game/Sudoku.html',
+    tagAccent: [true, false, false],
+    category: '游戏/数字/解谜/逻辑', categoryEn: 'Game/Number/Puzzle/Logic',
     categoryType: ['game'],
     isNew: true
 },
@@ -2561,24 +2586,26 @@ renderTools();
 })();
 
 // ============================================================
-//  顶部广告横幅：可点击 / 可关闭（关闭状态持久化到 localStorage）
+//  顶部浮动推荐横幅：可点击 / 可关闭（仅常规模式显示，禅模式由 CSS 隐藏）
 // ============================================================
 (function () {
     'use strict';
     var banner = document.getElementById('adBanner');
     if (!banner) return;
     var textEl = document.getElementById('adBannerText');
+    var descEl = document.getElementById('adBannerTooltip');
     var closeBtn = document.getElementById('adBannerClose');
 
     function refresh() {
-        if (textEl && window.I18N && typeof window.I18N.t === 'function') {
-            textEl.textContent = window.I18N.t('index.ad.bannerText');
+        if (window.I18N && typeof window.I18N.t === 'function') {
+            if (textEl) textEl.textContent = window.I18N.t('index.ad.bannerText');
+            if (descEl) descEl.textContent = window.I18N.t('index.ad.bannerDesc');
         }
     }
 
     if (closeBtn) {
         closeBtn.addEventListener('click', function () {
-            // 仅隐藏当前页面的广告——不写任何存储，刷新 / 重新打开页面都会再次显示
+            // 仅隐藏当前页面的推荐横幅——不写任何存储，刷新 / 重新打开页面都会再次显示
             banner.style.display = 'none';
         });
     }
@@ -2944,7 +2971,7 @@ renderTools();
         'cat-other':    { zh: '杂项工具，总有一款你用得上 🧰', en: 'Misc tools, one of them is bound to fit 🧰' },
         'lang-toggle':  { zh: '想换语言？中文 / English 随你切，我都能唠 🌐', en: 'Switch language? Chinese / English, I chat in both 🌐' },
 'theme-toggle': { zh: '白天亮眼，夜晚护眼，主题随你切换 🌙', en: 'Bright by day, easy on the eyes by night — switch freely 🌙' },
-        'ad-banner':    { zh: '这个广告位悬浮着等你赞助，悄悄点一下也行 ✨', en: "This ad floats here waiting for a sponsor — a click helps too ✨" }
+        'ad-banner':    { zh: '这套嵌入式调试套件值得一看，点开瞧瞧 ✨', en: "This embedded debug suite is worth a look — click to explore ✨" }
     };
     var hoverTimer = null;
     function hoverIn(key, customMsg) {
@@ -4105,14 +4132,14 @@ renderTools();
         'serialPortTool': ['serial_cmds2', 'auto_reply_rules'],
         'HttpTool':       ['http_cmds', 'http_history'],
         'ModbusRTU':      ['modbus_cmds'],
-        'MaterialManager':['STORAGE_KEY'],
+        'MaterialManager':['material_manager_pro_data'],
         'MermaidDraw':    ['flowchart-main-h', 'MAIN_H_KEY'],
         'FourColorGame':  ['toolbox-game-fourcolor-progress', 'toolbox-game-fourcolor-settings'],
         'HuoZhongJiYuan': ['fireseed_save', 'fireseed_legacy']
     };
     var SITE_KEYS = ['toolbox-theme', 'toolbox-lang', 'toolbox-unit', 'toolbox-cat-collapsed-web',
         'toolbox-nav-collapsed', 'ENGINE_KEY', 'FAV_KEY', 'APPEAR_KEY',
-        'SLIDE_KEY', 'MAIN_H_KEY', 'STORAGE_KEY', 'SPLIT_KEY', '__hw_test__'];
+        'SLIDE_KEY', 'MAIN_H_KEY', 'hero-widget-settings', 'SPLIT_KEY', '__hw_test__'];
     function isCatCollapse(k) { return String(k).indexOf('toolbox-cat-collapsed-') === 0; }
     function toBytes(s) { return new TextEncoder().encode(s); }
     function tsStamp() { return new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-'); }
