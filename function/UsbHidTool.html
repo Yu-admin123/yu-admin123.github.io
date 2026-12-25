@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>WebUSB / WebHID 调试助手 - Yu_ToolBox</title>
+    <link rel="icon" href="../asset/Logo/Yu_Tools.png" type="image/png">
+    <script>
+        const savedTheme = localStorage.getItem('toolbox-theme') || 'light';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+        const savedLang = localStorage.getItem('toolbox-lang') || 'zh';
+        document.documentElement.setAttribute('lang', savedLang === 'zh' ? 'zh-CN' : 'en');
+    </script>
+    <link rel="stylesheet" href="../asset/CSS/common.css">
+    <style>
+        :root {
+            --tool-bg: #f4f6f9;
+            --tool-surface: #ffffff;
+            --tool-surface-2: #f8fafc;
+            --tool-border: #e2e8f0;
+            --tool-text: #0f172a;
+            --tool-muted: #64748b;
+            --tool-primary: #2563eb;
+            --tool-primary-hover: #1d4ed8;
+            --tool-danger: #ef4444;
+            --tool-success: #10b981;
+            --tool-warn-bg: #fef3c7;
+            --tool-warn-text: #92400e;
+            --tool-warn-border: #fde68a;
+            --tool-log-bg: #0f172a;
+            --tool-log-text: #e2e8f0;
+            --tool-radius: 10px;
+            --tool-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+        }
+        [data-theme="dark"] {
+            --tool-bg: #0d1117;
+            --tool-surface: #161b22;
+            --tool-surface-2: #1c2128;
+            --tool-border: #30363d;
+            --tool-text: #e6edf3;
+            --tool-muted: #8b949e;
+            --tool-primary: #3b82f6;
+            --tool-primary-hover: #2563eb;
+            --tool-danger: #f85149;
+            --tool-success: #3fb950;
+            --tool-warn-bg: rgba(210, 153, 34, 0.14);
+            --tool-warn-text: #e3b341;
+            --tool-warn-border: rgba(210, 153, 34, 0.4);
+            --tool-log-bg: #090c10;
+            --tool-log-text: #c9d1d9;
+            --tool-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+        }
+        * { box-sizing: border-box; }
+        body {
+            background: var(--tool-bg);
+            color: var(--tool-text);
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+        }
+        .tool-navbar {
+            background: var(--tool-surface);
+            border-bottom: 1px solid var(--tool-border);
+            padding: 0 20px;
+            height: 58px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+        .tool-nav-left, .tool-nav-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .tool-back-btn {
+            text-decoration: none;
+            color: var(--tool-muted);
+            font-size: 13.5px;
+            padding: 6px 11px;
+            border-radius: 7px;
+            border: 1px solid var(--tool-border);
+            transition: all .15s;
+        }
+        .tool-back-btn:hover { color: var(--tool-primary); border-color: var(--tool-primary); }
+        .tool-nav-title { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+        .tool-container {
+            max-width: 1280px;
+            width: 100%;
+            margin: 18px auto;
+            padding: 0 18px 28px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .env-banner {
+            background: var(--tool-warn-bg);
+            color: var(--tool-warn-text);
+            border: 1px solid var(--tool-warn-border);
+            padding: 10px 14px;
+            border-radius: var(--tool-radius);
+            font-size: 13px;
+            display: none;
+        }
+        .env-banner.show { display: block; }
+        .mode-tabs {
+            display: flex;
+            gap: 8px;
+            background: var(--tool-surface);
+            padding: 6px;
+            border-radius: var(--tool-radius);
+            border: 1px solid var(--tool-border);
+            width: fit-content;
+        }
+        .mode-tab-btn {
+            border: none;
+            background: transparent;
+            color: var(--tool-muted);
+            padding: 7px 18px;
+            border-radius: 7px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all .15s;
+        }
+        .mode-tab-btn.active { background: var(--tool-primary); color: #fff; }
+        .workspace {
+            display: grid;
+            grid-template-columns: 360px 1fr;
+            gap: 16px;
+            align-items: start;
+        }
+        @media (max-width: 920px) { .workspace { grid-template-columns: 1fr; } }
+        .panel {
+            background: var(--tool-surface);
+            border: 1px solid var(--tool-border);
+            border-radius: var(--tool-radius);
+            padding: 16px;
+            box-shadow: var(--tool-shadow);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .panel-title {
+            font-size: 14px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--tool-border);
+        }
+        .status-dot {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--tool-muted);
+        }
+        .status-dot::before {
+            content: "";
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--tool-muted);
+        }
+        .status-dot.connected { color: var(--tool-success); }
+        .status-dot.connected::before { background: var(--tool-success); }
+        .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .field { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 90px; }
+        .field label { font-size: 12px; color: var(--tool-muted); font-weight: 500; }
+        input[type="text"], input[type="number"], select, textarea {
+            background: var(--tool-surface-2);
+            border: 1px solid var(--tool-border);
+            color: var(--tool-text);
+            border-radius: 6px;
+            padding: 7px 10px;
+            font-size: 13px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            outline: none;
+            width: 100%;
+        }
+        input:focus, select:focus, textarea:focus { border-color: var(--tool-primary); }
+        textarea { resize: vertical; min-height: 68px; }
+        .btn {
+            padding: 8px 14px;
+            border-radius: 6px;
+            border: 1px solid var(--tool-border);
+            background: var(--tool-surface-2);
+            color: var(--tool-text);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all .15s;
+            white-space: nowrap;
+        }
+        .btn:hover:not(:disabled) { border-color: var(--tool-primary); color: var(--tool-primary); }
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+        .btn-primary { background: var(--tool-primary); color: #fff; border-color: var(--tool-primary); }
+        .btn-primary:hover:not(:disabled) { background: var(--tool-primary-hover); color: #fff; }
+        .btn-danger { background: var(--tool-danger); color: #fff; border-color: var(--tool-danger); }
+        .btn-danger:hover:not(:disabled) { opacity: 0.9; color: #fff; }
+        .info-box {
+            background: var(--tool-surface-2);
+            border: 1px solid var(--tool-border);
+            border-radius: 6px;
+            padding: 10px;
+            font-size: 12px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            max-height: 220px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            color: var(--tool-muted);
+        }
+        .right-col { display: flex; flex-direction: column; gap: 16px; }
+        .log-box {
+            background: var(--tool-log-bg);
+            color: var(--tool-log-text);
+            border-radius: 8px;
+            padding: 12px;
+            height: 360px;
+            overflow-y: auto;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 12.5px;
+            line-height: 1.6;
+        }
+        .log-line { margin-bottom: 4px; word-break: break-all; }
+        .log-time { color: #64748b; margin-right: 6px; }
+        .badge {
+            display: inline-block;
+            padding: 0 5px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 700;
+            margin-right: 6px;
+        }
+        .badge-rx { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+        .badge-tx { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
+        .badge-info { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+        .badge-err { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+        .stats { font-size: 12px; color: var(--tool-muted); display: flex; gap: 12px; }
+        .tab-pane { display: none; }
+        .tab-pane.active { display: contents; }
+        .hint { font-size: 12px; color: var(--tool-muted); }
+        details { border: 1px solid var(--tool-border); border-radius: 6px; padding: 8px 10px; background: var(--tool-surface-2); }
+        summary { font-size: 13px; font-weight: 600; cursor: pointer; user-select: none; }
+        details[open] summary { margin-bottom: 10px; }
+        .page-header {
+            margin: 4px 0 6px;
+        }
+        .page-title {
+            font-size: 22px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 0 0 6px;
+        }
+        .page-subtitle {
+            font-size: 13px;
+            color: var(--tool-muted);
+            padding-left: 10px;
+            border-left: 3px solid var(--tool-primary);
+            margin: 0;
+        }
+    </style>
+</head>
+<body>
+    <!-- ===== 导航栏（与 Yu_ToolBox 保持完全一致） ===== -->
+    <nav class="navbar">
+        <div class="navbar-inner">
+            <a class="navbar-brand" href="../index.html">
+                <div class="brand-icon">
+                    <img id="navLogo" src="../asset/Logo/Yu_Tools.png" width="36" height="36" loading="lazy" alt="Yu_ToolBox">
+                </div>
+                Yu_ToolBox
+            </a>
+            <div class="navbar-right">
+                <div class="lang-toggle" id="langToggle" title="切换语言 / Switch Language">
+                    <span class="lang-label">EN</span>
+                </div>
+                <div class="theme-toggle" id="themeToggle" title="切换主题">
+                    <span class="theme-icon" id="themeIcon">☀️</span>
+                    <div class="toggle-track">
+                        <div class="toggle-thumb"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="tool-container">
+        <div class="page-header">
+            <h1 class="page-title">🔌 <span data-i18n="usbhid.title">WebUSB / WebHID 调试助手</span></h1>
+            <p class="page-subtitle">基于 WebUSB &amp; WebHID API · 描述符查看 · 报告与端点十六进制收发 · 控制传输</p>
+        </div>
+        <div class="env-banner" id="envBanner"></div>
+
+        <div class="mode-tabs">
+            <button class="mode-tab-btn active" data-tab="hid" data-i18n="usbhid.tabHid">WebHID 调试</button>
+            <button class="mode-tab-btn" data-tab="usb" data-i18n="usbhid.tabUsb">WebUSB 调试</button>
+        </div>
+
+        <div class="workspace">
+            <!-- ==================== WebHID ==================== -->
+            <div class="tab-pane active" id="pane-hid">
+                <section class="panel">
+                    <div class="panel-title">
+                        <span data-i18n="usbhid.hid.conn">HID 设备连接</span>
+                        <span class="status-dot" id="hidStatus" data-i18n="usbhid.disconnected">未连接</span>
+                    </div>
+                    <div class="row">
+                        <div class="field">
+                            <label data-i18n="usbhid.vid">VID (Hex, 可选)</label>
+                            <input type="text" id="hidVid" placeholder="如 0483">
+                        </div>
+                        <div class="field">
+                            <label data-i18n="usbhid.pid">PID (Hex, 可选)</label>
+                            <input type="text" id="hidPid" placeholder="如 5750">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <button class="btn btn-primary" id="hidConnectBtn" style="flex:1" data-i18n="usbhid.hid.connect">连接 HID 设备</button>
+                        <button class="btn btn-danger" id="hidDisconnectBtn" disabled data-i18n="usbhid.disconnect">断开</button>
+                    </div>
+                    <div class="panel-title" style="margin-top:4px">
+                        <span data-i18n="usbhid.hid.desc">设备与报告描述符摘要</span>
+                    </div>
+                    <div class="info-box" id="hidInfo" data-i18n="usbhid.hid.idleHint">尚未连接设备。点击上方按钮选择自定义 HID 设备（系统键盘/鼠标会被浏览器安全策略拦截）。</div>
+                </section>
+
+                <div class="right-col">
+                    <section class="panel">
+                        <div class="panel-title">
+                            <span data-i18n="usbhid.sendPanel">数据发送</span>
+                            <div class="row">
+                                <label class="hint"><input type="radio" name="hidFmt" value="hex" checked> HEX</label>
+                                <label class="hint"><input type="radio" name="hidFmt" value="ascii"> ASCII</label>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="field" style="max-width:155px">
+                                <label data-i18n="usbhid.hid.reportType">报告类型</label>
+                                <select id="hidReportType">
+                                    <option value="output">Output Report</option>
+                                    <option value="feature">Feature Report</option>
+                                </select>
+                            </div>
+                            <div class="field" style="max-width:115px">
+                                <label>Report ID (Hex)</label>
+                                <input type="text" id="hidReportId" value="00">
+                            </div>
+                            <div class="field" style="display:flex;justify-content:flex-end;align-items:flex-end;flex-direction:row;gap:8px;padding-top:18px">
+                                <button class="btn" id="hidReadFeatureBtn" disabled data-i18n="usbhid.hid.readFeature">读取 Feature</button>
+                                <button class="btn btn-primary" id="hidSendBtn" disabled data-i18n="usbhid.send">发送</button>
+                            </div>
+                        </div>
+                        <textarea id="hidSendData" data-i18n-placeholder="usbhid.hid.dataPh" placeholder="HEX 示例：AA 55 01 02 03 04（留空则发 0 字节）">AA 55 01 02</textarea>
+                    </section>
+
+                    <section class="panel">
+                        <div class="panel-title">
+                            <span data-i18n="usbhid.logPanel">通信日志</span>
+                            <div class="row">
+                                <div class="stats">
+                                    <span>TX: <b id="hidTxCnt">0</b> B</span>
+                                    <span>RX: <b id="hidRxCnt">0</b> B</span>
+                                </div>
+                                <button class="btn" id="hidClearBtn" style="padding:4px 10px;font-size:12px" data-i18n="usbhid.clear">清空</button>
+                            </div>
+                        </div>
+                        <div class="log-box" id="hidLog"></div>
+                    </section>
+                </div>
+            </div>
+
+            <!-- ==================== WebUSB ==================== -->
+            <div class="tab-pane" id="pane-usb">
+                <section class="panel">
+                    <div class="panel-title">
+                        <span data-i18n="usbhid.usb.conn">USB 设备连接</span>
+                        <span class="status-dot" id="usbStatus" data-i18n="usbhid.disconnected">未连接</span>
+                    </div>
+                    <div class="row">
+                        <div class="field">
+                            <label data-i18n="usbhid.vid">VID (Hex, 可选)</label>
+                            <input type="text" id="usbVid" placeholder="如 0483">
+                        </div>
+                        <div class="field">
+                            <label data-i18n="usbhid.pid">PID (Hex, 可选)</label>
+                            <input type="text" id="usbPid" placeholder="如 5740">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <button class="btn btn-primary" id="usbConnectBtn" style="flex:1" data-i18n="usbhid.usb.connect">连接 USB 设备</button>
+                        <button class="btn btn-danger" id="usbDisconnectBtn" disabled data-i18n="usbhid.disconnect">断开</button>
+                    </div>
+                    <div class="row">
+                        <div class="field">
+                            <label data-i18n="usbhid.usb.iface">Interface 编号</label>
+                            <select id="usbInterfaceSelect" disabled></select>
+                        </div>
+                        <div class="field" style="flex:0 0 auto;padding-top:18px">
+                            <button class="btn" id="usbClaimBtn" disabled data-i18n="usbhid.usb.claim">声明接口</button>
+                        </div>
+                    </div>
+                    <div class="panel-title" style="margin-top:4px">
+                        <span data-i18n="usbhid.usb.desc">设备与端点信息</span>
+                    </div>
+                    <div class="info-box" id="usbInfo" data-i18n="usbhid.usb.idleHint">尚未连接设备。Windows 下若设备被系统串口/HID 驱动占用，WebUSB 无法 claimInterface，需使用 WinUSB 驱动（如 Zadig）或固件提供独立 Vendor 接口。</div>
+                </section>
+
+                <div class="right-col">
+                    <section class="panel">
+                        <div class="panel-title">
+                            <span data-i18n="usbhid.usb.epPanel">Bulk / Interrupt 端点收发</span>
+                            <div class="row">
+                                <label class="hint"><input type="radio" name="usbFmt" value="hex" checked> HEX</label>
+                                <label class="hint"><input type="radio" name="usbFmt" value="ascii"> ASCII</label>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="field">
+                                <label data-i18n="usbhid.usb.outEp">OUT 端点</label>
+                                <select id="usbOutEp" disabled></select>
+                            </div>
+                            <div class="field">
+                                <label data-i18n="usbhid.usb.inEp">IN 端点</label>
+                                <select id="usbInEp" disabled></select>
+                            </div>
+                            <div class="field" style="max-width:95px">
+                                <label data-i18n="usbhid.usb.readLen">读取长度</label>
+                                <input type="number" id="usbReadLen" value="64" min="1" max="4096">
+                            </div>
+                        </div>
+                        <textarea id="usbSendData" placeholder="HEX 示例：01 02 03 04">01 02 03 04</textarea>
+                        <div class="row">
+                            <button class="btn btn-primary" id="usbSendBtn" disabled data-i18n="usbhid.usb.sendOut">发送到 OUT</button>
+                            <button class="btn" id="usbReadOnceBtn" disabled data-i18n="usbhid.usb.readOnce">单次读取 IN</button>
+                            <button class="btn" id="usbPollBtn" disabled data-i18n="usbhid.usb.startPoll">开始持续轮询 IN</button>
+                        </div>
+
+                        <details>
+                            <summary data-i18n="usbhid.usb.ctrlTitle">Control Transfer（控制传输调试）</summary>
+                            <div class="row" style="margin-bottom:8px">
+                                <div class="field">
+                                    <label data-i18n="usbhid.usb.dir">方向</label>
+                                    <select id="ctrlDir"><option value="in">IN (读)</option><option value="out">OUT (写)</option></select>
+                                </div>
+                                <div class="field">
+                                    <label>Type</label>
+                                    <select id="ctrlType"><option value="vendor">vendor</option><option value="class">class</option><option value="standard">standard</option></select>
+                                </div>
+                                <div class="field">
+                                    <label>Recipient</label>
+                                    <select id="ctrlRecip"><option value="device">device</option><option value="interface">interface</option><option value="endpoint">endpoint</option></select>
+                                </div>
+                            </div>
+                            <div class="row" style="margin-bottom:8px">
+                                <div class="field"><label>bRequest (Hex)</label><input type="text" id="ctrlReq" value="00"></div>
+                                <div class="field"><label>wValue (Hex)</label><input type="text" id="ctrlVal" value="0000"></div>
+                                <div class="field"><label>wIndex (Hex)</label><input type="text" id="ctrlIdx" value="0000"></div>
+                                <div class="field"><label data-i18n="usbhid.usb.inLen">IN 长度</label><input type="number" id="ctrlLen" value="16" min="0" max="1024"></div>
+                            </div>
+                            <div class="row">
+                                <input type="text" id="ctrlData" placeholder="OUT 数据 (Hex，仅方向为 OUT 时有效)" style="flex:1">
+                                <button class="btn btn-primary" id="usbCtrlBtn" disabled data-i18n="usbhid.usb.ctrlExec">执行控制传输</button>
+                            </div>
+                        </details>
+                    </section>
+
+                    <section class="panel">
+                        <div class="panel-title">
+                            <span data-i18n="usbhid.logPanel">通信日志</span>
+                            <div class="row">
+                                <div class="stats">
+                                    <span>TX: <b id="usbTxCnt">0</b> B</span>
+                                    <span>RX: <b id="usbRxCnt">0</b> B</span>
+                                </div>
+                                <button class="btn" id="usbClearBtn" style="padding:4px 10px;font-size:12px" data-i18n="usbhid.clear">清空</button>
+                            </div>
+                        </div>
+                        <div class="log-box" id="usbLog"></div>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="../asset/JavaScript/theme.js"></script>
+    <script src="../asset/JavaScript/i18n.js"></script>
+    <script src="../asset/JavaScript/UsbHidTool.js"></script>
+</body>
+</html>

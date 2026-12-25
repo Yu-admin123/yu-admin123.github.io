@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>音频调试与蜂鸣器转码助手 - Yu_ToolBox</title>
+    <link rel="icon" href="../asset/Logo/Yu_Tools.png" type="image/png">
+    <script>
+        const savedTheme = localStorage.getItem('toolbox-theme') || 'light';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+        const savedLang = localStorage.getItem('toolbox-lang') || 'zh';
+        document.documentElement.setAttribute('lang', savedLang === 'zh' ? 'zh-CN' : 'en');
+    </script>
+    <link rel="stylesheet" href="../asset/CSS/common.css">
+    <style>
+        :root {
+            --tool-bg: #f4f6f9;
+            --tool-surface: #ffffff;
+            --tool-surface-2: #f8fafc;
+            --tool-border: #e2e8f0;
+            --tool-text: #0f172a;
+            --tool-muted: #64748b;
+            --tool-primary: #2563eb;
+            --tool-primary-hover: #1d4ed8;
+            --tool-accent: #10b981;
+            --tool-danger: #ef4444;
+            --tool-code-bg: #0f172a;
+            --tool-code-text: #e2e8f0;
+            --tool-radius: 10px;
+            --tool-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+        }
+        [data-theme="dark"] {
+            --tool-bg: #0d1117;
+            --tool-surface: #161b22;
+            --tool-surface-2: #1c2128;
+            --tool-border: #30363d;
+            --tool-text: #e6edf3;
+            --tool-muted: #8b949e;
+            --tool-primary: #3b82f6;
+            --tool-primary-hover: #2563eb;
+            --tool-accent: #3fb950;
+            --tool-danger: #f85149;
+            --tool-code-bg: #090c10;
+            --tool-code-text: #c9d1d9;
+            --tool-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+        }
+        * { box-sizing: border-box; }
+        body {
+            background: var(--tool-bg);
+            color: var(--tool-text);
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+        }
+        .tool-navbar {
+            background: var(--tool-surface);
+            border-bottom: 1px solid var(--tool-border);
+            padding: 0 20px;
+            height: 58px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+        .tool-nav-left, .tool-nav-right { display: flex; align-items: center; gap: 12px; }
+        .tool-back-btn {
+            text-decoration: none;
+            color: var(--tool-muted);
+            font-size: 13.5px;
+            padding: 6px 11px;
+            border-radius: 7px;
+            border: 1px solid var(--tool-border);
+            transition: all .15s;
+        }
+        .tool-back-btn:hover { color: var(--tool-primary); border-color: var(--tool-primary); }
+        .tool-nav-title { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+        .tool-container {
+            max-width: 1280px;
+            width: 100%;
+            margin: 18px auto;
+            padding: 0 18px 28px;
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            align-items: start;
+        }
+        @media (max-width: 960px) { .tool-container { grid-template-columns: 1fr; } }
+        .panel {
+            background: var(--tool-surface);
+            border: 1px solid var(--tool-border);
+            border-radius: var(--tool-radius);
+            padding: 16px;
+            box-shadow: var(--tool-shadow);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .panel-title {
+            font-size: 14.5px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--tool-border);
+        }
+        .drop-zone {
+            border: 2px dashed var(--tool-border);
+            border-radius: 8px;
+            padding: 18px 14px;
+            text-align: center;
+            background: var(--tool-surface-2);
+            cursor: pointer;
+            transition: all .15s;
+            font-size: 13px;
+            color: var(--tool-muted);
+        }
+        .drop-zone:hover, .drop-zone.dragover {
+            border-color: var(--tool-primary);
+            color: var(--tool-primary);
+        }
+        .file-meta {
+            font-size: 12px;
+            color: var(--tool-muted);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            background: var(--tool-surface-2);
+            border: 1px solid var(--tool-border);
+            border-radius: 6px;
+            padding: 8px 10px;
+        }
+        .canvas-wrap {
+            background: var(--tool-code-bg);
+            border-radius: 8px;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        canvas { width: 100%; display: block; border-radius: 4px; }
+        #waveCanvas { height: 110px; cursor: pointer; }
+        #specCanvas { height: 76px; }
+        .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .slider-row {
+            display: grid;
+            grid-template-columns: 110px 1fr 78px;
+            gap: 10px;
+            align-items: center;
+            font-size: 13px;
+        }
+        .slider-val {
+            text-align: right;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 12.5px;
+            color: var(--tool-primary);
+            font-weight: 600;
+        }
+        input[type="range"] { width: 100%; accent-color: var(--tool-primary); }
+        .field { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 110px; }
+        .field label { font-size: 12px; color: var(--tool-muted); font-weight: 500; }
+        input[type="number"], input[type="text"], select {
+            background: var(--tool-surface-2);
+            border: 1px solid var(--tool-border);
+            color: var(--tool-text);
+            border-radius: 6px;
+            padding: 6px 9px;
+            font-size: 13px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            outline: none;
+            width: 100%;
+        }
+        .btn {
+            padding: 8px 14px;
+            border-radius: 6px;
+            border: 1px solid var(--tool-border);
+            background: var(--tool-surface-2);
+            color: var(--tool-text);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all .15s;
+            white-space: nowrap;
+        }
+        .btn:hover:not(:disabled) { border-color: var(--tool-primary); color: var(--tool-primary); }
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+        .btn-primary { background: var(--tool-primary); color: #fff; border-color: var(--tool-primary); }
+        .btn-primary:hover:not(:disabled) { background: var(--tool-primary-hover); color: #fff; }
+        .btn-accent { background: var(--tool-accent); color: #fff; border-color: var(--tool-accent); }
+        .btn-accent:hover:not(:disabled) { opacity: 0.9; color: #fff; }
+        .btn-danger { background: var(--tool-danger); color: #fff; border-color: var(--tool-danger); }
+        .code-out {
+            background: var(--tool-code-bg);
+            color: var(--tool-code-text);
+            border: 1px solid var(--tool-border);
+            border-radius: 8px;
+            padding: 12px;
+            height: 310px;
+            width: 100%;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 12.5px;
+            line-height: 1.55;
+            resize: vertical;
+            outline: none;
+        }
+        .hint { font-size: 12px; color: var(--tool-muted); }
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--tool-primary);
+            color: #fff;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .2s;
+            z-index: 100;
+        }
+        .toast.show { opacity: 1; }
+        .page-header {
+            margin: 4px 0 6px;
+        }
+        .page-title {
+            font-size: 22px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 0 0 6px;
+        }
+        .page-subtitle {
+            font-size: 13px;
+            color: var(--tool-muted);
+            padding-left: 10px;
+            border-left: 3px solid var(--tool-primary);
+            margin: 0;
+        }
+        .page-header { grid-column: 1 / -1; }
+        .limit-notice {
+            background: rgba(210, 153, 34, 0.12);
+            border: 1px solid rgba(210, 153, 34, 0.35);
+            color: var(--tool-text);
+            border-radius: 7px;
+            padding: 9px 12px;
+            font-size: 12.5px;
+            line-height: 1.6;
+        }
+        .limit-notice b { color: #d97706; }
+        [data-theme="dark"] .limit-notice b { color: #e3b341; }
+
+        .left-tabs {
+            display: flex;
+            gap: 6px;
+            background: var(--tool-surface-2);
+            padding: 4px;
+            border-radius: 8px;
+            border: 1px solid var(--tool-border);
+        }
+        .left-tab-btn {
+            flex: 1;
+            border: none;
+            background: transparent;
+            color: var(--tool-muted);
+            padding: 7px 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all .15s;
+        }
+        .left-tab-btn.active {
+            background: var(--tool-primary);
+            color: #fff;
+        }
+        .left-pane { display: none; flex-direction: column; gap: 12px; }
+        .left-pane.active { display: flex; }
+        .jp-keypad {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+        }
+        .jp-key {
+            padding: 8px 4px;
+            border-radius: 6px;
+            border: 1px solid var(--tool-border);
+            background: var(--tool-surface-2);
+            color: var(--tool-text);
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all .12s;
+            text-align: center;
+        }
+        .jp-key:hover { border-color: var(--tool-primary); color: var(--tool-primary); }
+        .jp-key:active { transform: scale(0.96); background: var(--tool-primary); color: #fff; }
+        .jp-key small { display: block; font-size: 10px; font-weight: 500; color: var(--tool-muted); }
+        .jp-key:active small { color: rgba(255,255,255,0.85); }
+        .jp-mod-row {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .jp-mod-btn {
+            padding: 5px 9px;
+            font-size: 12px;
+            border-radius: 5px;
+            border: 1px solid var(--tool-border);
+            background: var(--tool-surface-2);
+            color: var(--tool-text);
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .jp-mod-btn:hover { border-color: var(--tool-primary); color: var(--tool-primary); }
+        .jp-textarea {
+            background: var(--tool-surface-2);
+            border: 1px solid var(--tool-border);
+            color: var(--tool-text);
+            border-radius: 8px;
+            padding: 10px;
+            min-height: 115px;
+            width: 100%;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: 13.5px;
+            line-height: 1.6;
+            resize: vertical;
+            outline: none;
+        }
+        .jp-textarea:focus { border-color: var(--tool-primary); }
+    </style>
+</head>
+<body>
+    <!-- ===== 导航栏（与 Yu_ToolBox 保持完全一致） ===== -->
+    <nav class="navbar">
+        <div class="navbar-inner">
+            <a class="navbar-brand" href="../index.html">
+                <div class="brand-icon">
+                    <img id="navLogo" src="../asset/Logo/Yu_Tools.png" width="36" height="36" loading="lazy" alt="Yu_ToolBox">
+                </div>
+                Yu_ToolBox
+            </a>
+            <div class="navbar-right">
+                <div class="lang-toggle" id="langToggle" title="切换语言 / Switch Language">
+                    <span class="lang-label">EN</span>
+                </div>
+                <div class="theme-toggle" id="themeToggle" title="切换主题">
+                    <span class="theme-icon" id="themeIcon">☀️</span>
+                    <div class="toggle-track">
+                        <div class="toggle-thumb"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="tool-container">
+        <div class="page-header">
+            <h1 class="page-title">🎵 <span data-i18n="audio.title">音频调试与蜂鸣器转码助手</span></h1>
+            <p class="page-subtitle">音频实时变速 / 变调 · 波形与频谱预览 · 提取单片机蜂鸣器 C 数组与方波试听</p>
+        </div>
+        <!-- ==================== 左侧：音频调试 / 现场简谱谱曲 双标签 ==================== -->
+        <section class="panel">
+            <div class="left-tabs">
+                <button type="button" class="left-tab-btn active" data-left-tab="audio" data-i18n="audio.tabAudio">🎵 音频变速 / 提取</button>
+                <button type="button" class="left-tab-btn" data-left-tab="jianpu" data-i18n="audio.tabJianpu">🎼 现场简谱谱曲</button>
+            </div>
+
+            <!-- 左标签 1：音频播放与提取 -->
+            <div class="left-pane active" id="leftPaneAudio">
+                <div class="panel-title">
+                    <span data-i18n="audio.playerTitle">音频播放 · 变速 / 变调调试</span>
+                    <button class="btn" id="loadDemoBtn" style="padding:4px 10px;font-size:12px" data-i18n="audio.loadDemo">载入示例旋律</button>
+                </div>
+
+            <div class="drop-zone" id="dropZone">
+                <div data-i18n="audio.dropHint">点击选择或拖入本地音频（MP3 / WAV / OGG / FLAC）</div>
+                <input type="file" id="audioFileInput" accept="audio/*" hidden>
+            </div>
+
+            <div class="file-meta" id="fileMeta" data-i18n="audio.noFile">尚未载入音频。可拖入音频文件，或点右上角「载入示例旋律」直接体验。</div>
+
+            <div class="canvas-wrap">
+                <canvas id="waveCanvas" width="600" height="110"></canvas>
+                <canvas id="specCanvas" width="600" height="76"></canvas>
+            </div>
+
+            <div class="row">
+                <button class="btn btn-primary" id="playBtn" disabled data-i18n="audio.play">▶ 播放</button>
+                <button class="btn" id="pauseBtn" disabled data-i18n="audio.pause">⏸ 暂停</button>
+                <button class="btn btn-danger" id="stopBtn" disabled data-i18n="audio.stop">⏹ 停止</button>
+                <label class="hint" style="margin-left:auto"><input type="checkbox" id="loopChk"> <span data-i18n="audio.loop">循环播放</span></label>
+                <span class="hint" id="timeLabel" style="font-family:monospace">00:00 / 00:00</span>
+            </div>
+
+            <div class="slider-row">
+                <span data-i18n="audio.speed">播放速度</span>
+                <input type="range" id="speedRange" min="0.5" max="2.0" step="0.05" value="1.0">
+                <span class="slider-val" id="speedVal">1.00x</span>
+            </div>
+            <div class="slider-row">
+                <span data-i18n="audio.pitch">变调 (半音)</span>
+                <input type="range" id="pitchRange" min="-12" max="12" step="1" value="0">
+                <span class="slider-val" id="pitchVal">0 st</span>
+            </div>
+            <div class="slider-row">
+                <span data-i18n="audio.volume">输出音量</span>
+                <input type="range" id="volRange" min="0" max="1.5" step="0.05" value="0.8">
+                <span class="slider-val" id="volVal">80%</span>
+            </div>
+            <div class="row">
+                <button class="btn" id="resetParamBtn" style="padding:5px 10px;font-size:12px" data-i18n="audio.resetParam">重置速度与音调</button>
+                <span class="hint" data-i18n="audio.clickWaveHint">点击上方波形图可跳转进度</span>
+            </div>
+            </div>
+
+            <!-- 左标签 2：现场简谱谱曲 -->
+            <div class="left-pane" id="leftPaneJianpu">
+                <div class="panel-title">
+                    <span data-i18n="audio.jpTitle">对着简谱直接点按 / 输入</span>
+                    <select id="jpDemoSelect" style="width:auto;padding:4px 8px;font-size:12px">
+                        <option value="">载入示例简谱...</option>
+                        <option value="twinkle">小星星</option>
+                        <option value="tiger">两只老虎</option>
+                        <option value="ode">欢乐颂</option>
+                    </select>
+                </div>
+
+                <div class="row">
+                    <div class="field">
+                        <label data-i18n="audio.jpBpm">速度 (BPM)</label>
+                        <input type="number" id="jpBpm" value="120" min="40" max="240" step="5">
+                    </div>
+                    <div class="field">
+                        <label data-i18n="audio.jpKey">调号 (1 = ?)</label>
+                        <select id="jpKey">
+                            <option value="0">C 调</option>
+                            <option value="2">D 调</option>
+                            <option value="4">E 调</option>
+                            <option value="5">F 调</option>
+                            <option value="7">G 调</option>
+                            <option value="9">A 调</option>
+                            <option value="11">B 调</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label data-i18n="audio.jpOct">按键八度</label>
+                        <select id="jpOctave">
+                            <option value="-1">低音 (,)</option>
+                            <option value="0" selected>中音</option>
+                            <option value="1">高音 (')</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="jp-keypad" id="jpKeypad">
+                    <button type="button" class="jp-key" data-note="1">1<small>Do</small></button>
+                    <button type="button" class="jp-key" data-note="2">2<small>Re</small></button>
+                    <button type="button" class="jp-key" data-note="3">3<small>Mi</small></button>
+                    <button type="button" class="jp-key" data-note="4">4<small>Fa</small></button>
+                    <button type="button" class="jp-key" data-note="5">5<small>Sol</small></button>
+                    <button type="button" class="jp-key" data-note="6">6<small>La</small></button>
+                    <button type="button" class="jp-key" data-note="7">7<small>Si</small></button>
+                    <button type="button" class="jp-key" data-note="0">0<small>休止</small></button>
+                </div>
+
+                <div class="jp-mod-row">
+                    <button type="button" class="jp-mod-btn" data-mod="'">高八度 '</button>
+                    <button type="button" class="jp-mod-btn" data-mod=",">低八度 ,</button>
+                    <button type="button" class="jp-mod-btn" data-mod="#">升半音 #</button>
+                    <button type="button" class="jp-mod-btn" data-mod="/2">半拍 /2</button>
+                    <button type="button" class="jp-mod-btn" data-mod=".">附点 .</button>
+                    <button type="button" class="jp-mod-btn" data-mod=" -">延音 -</button>
+                    <button type="button" class="jp-mod-btn" id="jpUndoBtn">⌫ 撤销</button>
+                    <button type="button" class="jp-mod-btn" id="jpClearBtn">清空</button>
+                </div>
+
+                <textarea class="jp-textarea" id="jpInput" placeholder="空格分隔音符，例如：1 1 5 5 6 6 5 - 4 4 3 3 2 2 1 -&#10;支持：' 高八度，, 低八度，# 升半音，/2 半拍，. 附点，- 延音一拍，0 休止符">1 1 5 5 6 6 5 -
+4 4 3 3 2 2 1 -</textarea>
+
+                <div class="row">
+                    <button type="button" class="btn btn-primary" id="jpConvertBtn" style="flex:1" data-i18n="audio.jpConvert">⚙ 生成蜂鸣器 C 数组（同步到右侧）</button>
+                </div>
+                <div class="hint" data-i18n="audio.jpSyntax">语法：空格分隔，1-7 为音符，0 休止，' 高音，, 低音，# 升半音，/2 半拍，. 附点，- 延音一拍。</div>
+            </div>
+        </section>
+
+        <!-- ==================== 右侧：单片机蜂鸣器数组生成与试听 ==================== -->
+        <section class="panel">
+            <div class="panel-title">
+                <span data-i18n="audio.mcuTitle">单片机蜂鸣器 C 数组提取</span>
+                <span class="hint" id="noteStats">0 notes</span>
+            </div>
+
+            <div class="limit-notice">
+                <b>⚠️ 物理限制说明：</b>单片机蜂鸣器本质上是单声道方波，如果直接丢进一首带鼓点、贝斯、和弦和人声的完整流行歌 MP3，哪怕加上滤波和 YIN 算法，也只能听出个大概轮廓；想让蜂鸣器“一听就知道是什么歌”，只能使用单音音频（如纯钢琴单音、清唱或 MIDI 导出的单音旋律）。
+            </div>
+
+            <div class="row">
+                <div class="field">
+                    <label data-i18n="audio.frameMs">分帧步长 (ms)</label>
+                    <input type="number" id="frameMs" value="80" min="20" max="500" step="10">
+                </div>
+                <div class="field">
+                    <label data-i18n="audio.gate">静音门限 (RMS)</label>
+                    <input type="number" id="noiseGate" value="0.02" min="0.001" max="0.5" step="0.005">
+                </div>
+                <div class="field">
+                    <label data-i18n="audio.maxNotes">最大音符数</label>
+                    <input type="number" id="maxNotes" value="256" min="16" max="2048" step="16">
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="field">
+                    <label data-i18n="audio.outFmt">导出代码格式</label>
+                    <select id="codeFormat">
+                        <option value="struct">C 结构体数组 {freq, ms}</option>
+                        <option value="dual">C 双数组 freq[] + dur[]</option>
+                        <option value="arduino">Arduino tone() 片段</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label data-i18n="audio.varName">数组变量名</label>
+                    <input type="text" id="varName" value="melody_notes">
+                </div>
+            </div>
+
+            <div class="row">
+                <label class="hint"><input type="checkbox" id="quantizeChk" checked> <span data-i18n="audio.quantize">量化到标准十二平均律音符</span></label>
+                <label class="hint"><input type="checkbox" id="mergeChk" checked> <span data-i18n="audio.merge">合并连续相同频率</span></label>
+            </div>
+
+            <div class="row">
+                <button class="btn btn-primary" id="extractBtn" disabled data-i18n="audio.extract">⚙ 提取蜂鸣器数组</button>
+                <button class="btn btn-accent" id="previewBuzzerBtn" disabled data-i18n="audio.previewBuzzer">🔊 蜂鸣器方波试听</button>
+                <button class="btn btn-danger" id="stopBuzzerBtn" disabled data-i18n="audio.stopBuzzer">⏹ 停止试听</button>
+            </div>
+
+            <textarea class="code-out" id="codeOutput" readonly placeholder="// 载入音频后点击「提取蜂鸣器数组」，此处将生成可直接复制到 Keil / CubeIDE / Arduino 的 C 数组代码"></textarea>
+
+            <div class="row">
+                <button class="btn btn-primary" id="copyCodeBtn" disabled data-i18n="audio.copy">📋 复制 C 代码</button>
+                <button class="btn" id="downloadHeaderBtn" disabled data-i18n="audio.downloadH">⬇ 下载 .h 头文件</button>
+                <span class="hint" style="margin-left:auto" data-i18n="audio.tipMcu">提示：单音/钢琴/MIDI 类旋律提取效果最佳</span>
+            </div>
+        </section>
+    </main>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="../asset/JavaScript/theme.js"></script>
+    <script src="../asset/JavaScript/i18n.js"></script>
+    <script src="../asset/JavaScript/AudioDebugTool.js"></script>
+</body>
+</html>

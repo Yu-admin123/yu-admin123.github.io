@@ -20,10 +20,9 @@ window.I18N_STRINGS = {
     'index.cat.favAllOn':   { zh: '收藏整个当前分类', en: 'Favorite the whole current category' },
     'index.cat.favAllOff':  { zh: '取消收藏整个当前分类', en: 'Unfavorite the whole current category' },
     'index.cat.favAllPartial': { zh: '收藏了整个当前分类（部分已收藏，点击收藏全部）', en: 'Whole category favorited (partial — click to favorite all)' },
-    'index.ad.badge':       { zh: '推荐', en: 'Featured' },
-    'index.ad.close':       { zh: '关闭推荐', en: 'Close recommendation' },
-    'index.ad.bannerText':  { zh: '嵌入式多协议通信与信号分析综合调试套件', en: 'Embedded Multi-Protocol Communication & Signal Analysis Debug Suite' },
-    'index.ad.bannerDesc':  { zh: '在一个轻量桌面客户端内完成六大通信协议收发、实时波形与 FFT 频谱、分布拟合、PID 仿真、数字滤波器设计、卡尔曼滤波调参与多芯片串口 ISP 烧录。', en: 'A lightweight desktop client for six communication protocols, real-time waveform & FFT spectrum, distribution fitting, PID simulation, digital filter design, Kalman filter tuning, and multi-chip serial ISP programming.' },
+    'index.ad.badge':       { zh: '广告', en: 'Ad' },
+    'index.ad.close':       { zh: '关闭广告', en: 'Close ad' },
+    'index.ad.bannerText':  { zh: '这里的广告位正在招商，欢迎赞助这个免费工具箱 ✨', en: 'Ad spot open for sponsorship — support this free toolbox ✨' },
     'index.fav.empty':      { zh: '还没有收藏任何工具，点卡片右上角的 ⭐ 把它加进来吧', en: 'No favorites yet — click the ⭐ on a card to add it' },
     'index.fav.add':        { zh: '收藏', en: 'Add to favorites' },
     'index.fav.remove':     { zh: '取消收藏', en: 'Remove from favorites' },
@@ -189,7 +188,7 @@ const SVG_ICON_IDS = new Set([
     'RadixConverter', 'ADCConverter', 'SignalPlotter', 'PIDController', 'UnixTimestamp',
     'TimingLab', 'NtcCounter', 'ResDivider', 'PcbTrace', 'ViaCalc',
     'TextDiffMerge', 'MermaidDraw', 'MarkdownEditor', 'QRCodeTool', 'MaterialManager',
-    'FourColorGame', 'HuoZhongJiYuan', 'Game2048', 'Sudoku'
+    'FourColorGame', 'HuoZhongJiYuan'
 ]);
 const toolsData = [{
     id: 'yu-tool-gitee',
@@ -202,7 +201,21 @@ const toolsData = [{
     category: '下载导航', categoryEn: 'Download',
     categoryType: ['debug','other','web'],
     subCategory: 'electronics',   // web 主分类下二次分组；可缺省（缺省归入「其他」）
-    isNew: false
+    isNew: false,
+    isRecommend: true
+}, {
+    id: 'dragonsoar-premium',
+    title: 'DragonSoar-Premium', titleEn: 'DragonSoar-Premium',
+    desc: '嵌入式多协议通信与信号分析综合调试套件', descEn: 'Integrated embedded multi-protocol communication & signal analysis debugging suite.',
+    icon: './asset/Logo/DragonSoar.png', // 图标资源
+    iconClass: 'icon-blue',
+    url: 'https://ning3828.github.io/DragonSoar-Premium/',
+    tagAccent: [true, false, false],
+    category: '调试/串口/协议/信号分析', categoryEn: 'Debug/Serial/Protocol/Signal',
+    categoryType: ['debug', 'other', 'web'],
+    subCategory: 'electronics',
+    isNew: false,
+    isRecommend: true
 }, {
     id: 'serial-port',
     title: '串口调试助手', titleEn: 'Serial Port Tool',
@@ -280,6 +293,28 @@ const toolsData = [{
     category: 'CAN/通讯/总线/调试', categoryEn: 'CAN/Comm/Bus/Debug',
     categoryType: 'debug',
     isNew: false
+}, {
+    id: 'UsbHidTool',
+    title: 'WebUSB / WebHID 助手', titleEn: 'WebUSB / WebHID Debugger',
+    desc: '基于 WebUSB & WebHID API · 描述符查看 · 报告与端点十六进制收发 · 控制传输', descEn: 'WebUSB & WebHID API · descriptor viewer · report & endpoint hex TX/RX · control transfer.',
+    icon: '🔌',
+    iconClass: 'icon-blue',
+    url: './function/UsbHidTool.html',
+    tagAccent: [true, false, false],
+    category: 'USB/HID/WebUSB/WebHID/通讯/调试', categoryEn: 'USB/HID/WebUSB/WebHID/Comm/Debug',
+    categoryType: 'debug',
+    isNew: true
+}, {
+    id: 'AudioDebugTool',
+    title: '音频调试与蜂鸣器转码', titleEn: 'Audio & MCU Buzzer Tool',
+    desc: '音频实时变速/变调 · 波形与频谱预览 · 提取单片机蜂鸣器 C 数组与方波试听', descEn: 'Real-time speed/pitch control · waveform & FFT · extract MCU buzzer C array with square-wave preview.',
+    icon: '🎵',
+    iconClass: 'icon-blue',
+    url: './function/AudioDebugTool.html',
+    tagAccent: [true, false, false],
+    category: '音频/蜂鸣器/PWM/音乐/变调/变速/调试', categoryEn: 'Audio/Buzzer/PWM/Music/Pitch/Speed/Debug',
+    categoryType: 'debug',
+    isNew: true
 },{
     id: 'ImageToData-tool',
     title: '图片取模 / 渲染工具', titleEn: 'Image to Data / Renderer',
@@ -695,30 +730,6 @@ const toolsData = [{
     categoryType: ['game'],
     isNew: true
 },
-{
-    id: 'Game2048',
-    title: '2048 数字合并', titleEn: '2048',
-    desc: '经典数字合并小游戏：滑动方块，相同数字相撞合并翻倍，冲击 2048。', descEn: 'Classic number-merging puzzle: slide tiles, merge equal numbers to double, and chase 2048.',
-    icon: '',
-    iconClass: 'icon-blue',
-    url: './function/Game/Game2048.html',
-    tagAccent: [true, false, false],
-    category: '游戏/数字/合并/解谜', categoryEn: 'Game/Number/Merge/Puzzle',
-    categoryType: ['game'],
-    isNew: true
-},
-{
-    id: 'Sudoku',
-    title: '数独', titleEn: 'Sudoku',
-    desc: '经典数独：自动生成唯一解，支持笔记/提示/计时，每行每列每宫填 1~9。', descEn: 'Classic Sudoku: auto-generated unique puzzles, with notes, hints, timer — fill each row, column and box with 1–9.',
-    icon: '',
-    iconClass: 'icon-blue',
-    url: './function/Game/Sudoku.html',
-    tagAccent: [true, false, false],
-    category: '游戏/数字/解谜/逻辑', categoryEn: 'Game/Number/Puzzle/Logic',
-    categoryType: ['game'],
-    isNew: true
-},
 ];
 
 
@@ -1053,7 +1064,7 @@ function customNavTools() {
 // 创建单个工具卡片元素（提取为公共函数，分组/平铺两种渲染复用）
 function createToolCard(tool, index) {
     var card = document.createElement('a');
-    card.className = 'tool-card';
+    card.className = 'tool-card' + (tool.isRecommend ? ' is-recommend' : '');
     card.href = tool.url;
     card.target = tool.url.startsWith('http') ? '_blank' : '_self';
     card.dataset.id = tool.id;   // 供悬浮彩弹匹配特殊对话
@@ -1065,7 +1076,7 @@ function createToolCard(tool, index) {
     var faved = isFav(tool.id);
     var favTitle = window.I18N ? window.I18N.t(faved ? 'index.fav.remove' : 'index.fav.add') : (faved ? '取消收藏' : '收藏');
 
-    var iconHtml;
+    var iconHtml = '';
     // 图片模式（.png/.jpg/.svg、http 链接或上传的 dataURL 图片）：四周留白、不变形地居中显示
     if (tool.icon && (
             tool.icon.endsWith('.png') || tool.icon.endsWith('.jpg')
@@ -1082,14 +1093,18 @@ function createToolCard(tool, index) {
         // 矢量图标：多色扁平风格，颜色在 <symbol> 内部定义，随图自带配色
         iconHtml =
             '<svg class="tool-icon-svg" viewBox="0 0 24 24" aria-hidden="true"><use href="#svg-' + tool.id + '"/></svg>';
-    } else {
+    } else if (tool.icon) {
         // emoji 图标包一层 span，便于通过容器染色类对 emoji 单独应用 CSS filter
         iconHtml = '<span class="tool-icon-emoji">' + tool.icon + '</span>';
     }
 
+    var iconBlock = iconHtml
+        ? '<div class="tool-card-icon ' + tool.iconClass + '">' + iconHtml + '</div>'
+        : '';
+
     card.innerHTML =
         '<div class="tool-card-header">' +
-            '<div class="tool-card-icon ' + tool.iconClass + '">' + iconHtml + '</div>' +
+            iconBlock +
             '<div class="tool-card-info">' +
                 '<div class="tool-card-title">' +
                     title +
@@ -1098,6 +1113,7 @@ function createToolCard(tool, index) {
             '</div>' +
         '</div>' +
         (hasDesc ? '<p class="tool-card-desc">' + desc + '</p>' : '') +
+        (tool.isRecommend ? '<span class="rec-badge">' + ((window.I18N && window.I18N.getLang() === 'en') ? 'REC' : '推荐') + '</span>' : '') +
         '<span class="tool-fav ' + (faved ? 'active' : '') + '" title="' + favTitle + '" data-fav-id="' + tool.id + '" role="button" tabindex="0">' + (faved ? '★' : '☆') + '</span>' +
         '<span class="tool-card-arrow">→</span>';
 
@@ -2586,26 +2602,24 @@ renderTools();
 })();
 
 // ============================================================
-//  顶部浮动推荐横幅：可点击 / 可关闭（仅常规模式显示，禅模式由 CSS 隐藏）
+//  顶部广告横幅：可点击 / 可关闭（关闭状态持久化到 localStorage）
 // ============================================================
 (function () {
     'use strict';
     var banner = document.getElementById('adBanner');
     if (!banner) return;
     var textEl = document.getElementById('adBannerText');
-    var descEl = document.getElementById('adBannerTooltip');
     var closeBtn = document.getElementById('adBannerClose');
 
     function refresh() {
-        if (window.I18N && typeof window.I18N.t === 'function') {
-            if (textEl) textEl.textContent = window.I18N.t('index.ad.bannerText');
-            if (descEl) descEl.textContent = window.I18N.t('index.ad.bannerDesc');
+        if (textEl && window.I18N && typeof window.I18N.t === 'function') {
+            textEl.textContent = window.I18N.t('index.ad.bannerText');
         }
     }
 
     if (closeBtn) {
         closeBtn.addEventListener('click', function () {
-            // 仅隐藏当前页面的推荐横幅——不写任何存储，刷新 / 重新打开页面都会再次显示
+            // 仅隐藏当前页面的广告——不写任何存储，刷新 / 重新打开页面都会再次显示
             banner.style.display = 'none';
         });
     }
@@ -2941,6 +2955,8 @@ renderTools();
         'HttpTool': { zh: '请求/响应，像极了爱情 — 有来有回才行', en: 'Request / response, just like love — takes two to tango' },
         'WebsocketTool': { zh: 'ws/wss 握个手，咱就是好朋友 🤝', en: 'WS/WSS, shake hands and we\'re friends 🤝' },
         'CanBusTool': { zh: 'J1939、DBC…这些缩写比我命还长', en: 'J1939, DBC… these abbreviations outlive me' },
+        'UsbHidTool': { zh: '串口、USB、HID 三大件齐活了！插上板子就能测 🔌', en: 'Serial, USB, HID — the big three are complete! Plug in and debug 🔌' },
+        'AudioDebugTool': { zh: '调速变调顺便把歌转成 C 数组，让蜂鸣器给你唱一首 🎵', en: 'Tune speed & pitch, then turn the melody into a C array for your MCU buzzer 🎵' },
         'ImageToData-tool': { zh: '取模取到手抽筋，一键生成帮你续命', en: 'Extract data till your hand cramps — one click saves the day' },
         'power-calc': { zh: '省电模式已开启，但你的代码还没写完', en: 'Power-save mode on, but your code\'s not done yet' },
         'CRC-check': { zh: 'CRC 算不对？一定是数据包在搞鬼 👻', en: 'CRC wrong? The data packet is definitely behind it 👻' },
@@ -2971,7 +2987,7 @@ renderTools();
         'cat-other':    { zh: '杂项工具，总有一款你用得上 🧰', en: 'Misc tools, one of them is bound to fit 🧰' },
         'lang-toggle':  { zh: '想换语言？中文 / English 随你切，我都能唠 🌐', en: 'Switch language? Chinese / English, I chat in both 🌐' },
 'theme-toggle': { zh: '白天亮眼，夜晚护眼，主题随你切换 🌙', en: 'Bright by day, easy on the eyes by night — switch freely 🌙' },
-        'ad-banner':    { zh: '这套嵌入式调试套件值得一看，点开瞧瞧 ✨', en: "This embedded debug suite is worth a look — click to explore ✨" }
+        'ad-banner':    { zh: '这个广告位悬浮着等你赞助，悄悄点一下也行 ✨', en: "This ad floats here waiting for a sponsor — a click helps too ✨" }
     };
     var hoverTimer = null;
     function hoverIn(key, customMsg) {
@@ -4132,14 +4148,14 @@ renderTools();
         'serialPortTool': ['serial_cmds2', 'auto_reply_rules'],
         'HttpTool':       ['http_cmds', 'http_history'],
         'ModbusRTU':      ['modbus_cmds'],
-        'MaterialManager':['material_manager_pro_data'],
+        'MaterialManager':['STORAGE_KEY'],
         'MermaidDraw':    ['flowchart-main-h', 'MAIN_H_KEY'],
         'FourColorGame':  ['toolbox-game-fourcolor-progress', 'toolbox-game-fourcolor-settings'],
         'HuoZhongJiYuan': ['fireseed_save', 'fireseed_legacy']
     };
     var SITE_KEYS = ['toolbox-theme', 'toolbox-lang', 'toolbox-unit', 'toolbox-cat-collapsed-web',
         'toolbox-nav-collapsed', 'ENGINE_KEY', 'FAV_KEY', 'APPEAR_KEY',
-        'SLIDE_KEY', 'MAIN_H_KEY', 'hero-widget-settings', 'SPLIT_KEY', '__hw_test__'];
+        'SLIDE_KEY', 'MAIN_H_KEY', 'STORAGE_KEY', 'SPLIT_KEY', '__hw_test__'];
     function isCatCollapse(k) { return String(k).indexOf('toolbox-cat-collapsed-') === 0; }
     function toBytes(s) { return new TextEncoder().encode(s); }
     function tsStamp() { return new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-'); }
